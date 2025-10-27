@@ -1,0 +1,265 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  agent
+  admin
+}
+
+enum AgentStatus {
+  BREAK
+  ON_CALL
+  OFFLINE
+  AVAILABLE
+}
+
+enum LeadStatus {
+  new
+  contacted
+  qualified
+  converted
+  closed
+}
+
+enum ClientTier {
+  Silver
+  Gold
+  Platinum
+}
+
+enum ServiceType {
+  Dev
+  SEO
+  Design
+  Maintenance
+}
+
+enum DealStatus {
+  pending
+  confirmed
+  completed
+  cancelled
+}
+
+enum CallStatus {
+  initiated
+  answered
+  missed
+  failed
+  completed
+}
+
+enum EmailStatus {
+  draft
+  pending
+  sent
+  failed
+}
+
+model User {
+  id              String       @id @default(uuid())
+  name            String
+  email           String       @unique
+  googleId        String?      @unique
+  role            UserRole     @default(agent)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  agent_status    AgentStatus?
+  agent_extension String?
+  is_active       Boolean      @default(true)
+  last_login_at   DateTime?
+
+  // Relations
+  leads          Lead[]
+  contacts       Contact[]
+  deals          Deal[]
+  calls          Call[]
+  emailTemplates EmailTemplate[]
+  emails         Email[]
+  uploads        Upload[]
+
+  @@map("users")
+}
+
+model Lead {
+  id            String     @id @default(uuid())
+  userId        String
+  name          String
+  company       String?
+  email         String?
+  phone         String?
+  website       String?
+  status        LeadStatus @default(new)
+  uploadBatchId String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  uploadBatch Upload?   @relation(fields: [uploadBatchId], references: [id], onDelete: SetNull)
+  contacts    Contact[]
+  calls       Call[]
+  emails      Email[]
+
+  @@index([userId])
+  @@index([uploadBatchId])
+  @@map("leads")
+}
+
+model Contact {
+  id              String       @id @default(uuid())
+  userId          String
+  leadId          String?
+  name            String
+  company         String?
+  email           String?
+  phone           String?
+  website         String?
+  totalRevenue    Float        @default(0)
+  status          String       @default("Active")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  clientTier      ClientTier?
+  lastServiceDate DateTime?
+  lastServiceType ServiceType?
+
+  // Relations
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lead   Lead?   @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  deals  Deal[]
+  calls  Call[]
+  emails Email[]
+
+  @@index([userId])
+  @@index([leadId])
+  @@map("contacts")
+}
+
+model Deal {
+  id           String       @id @default(uuid())
+  userId       String
+  contactId    String
+  title        String
+  amount       Float
+  status       DealStatus   @default(pending)
+  notes        String?
+  serviceType  ServiceType?
+  contractLink String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  // Relations
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  emails  Email[]
+
+  @@index([userId])
+  @@index([contactId])
+  @@map("deals")
+}
+
+model Call {
+  id           String     @id @default(uuid())
+  userId       String
+  leadId       String?
+  contactId    String?
+  callStart    DateTime
+  callEnd      DateTime?
+  duration     Int?
+  status       CallStatus
+  notes        String?
+  hangupReason String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  // Relations
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lead    Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([leadId])
+  @@index([contactId])
+  @@map("calls")
+}
+
+model EmailTemplate {
+  id          String       @id @default(uuid())
+  userId      String
+  name        String
+  subject     String
+  body        String       @db.Text
+  serviceType ServiceType?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Relations
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emails Email[]
+
+  @@index([userId])
+  @@map("email_templates")
+}
+
+model Email {
+  id          String      @id @default(uuid())
+  userId      String
+  leadId      String?
+  contactId   String?
+  dealId      String?
+  templateId  String?
+  subject     String
+  body        String      @db.Text
+  status      EmailStatus @default(sent)
+  aiGenerated Boolean     @default(false)
+  apiModel    String?
+  apiPrompt   String?     @db.Text
+  sentAt      DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lead     Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact  Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  deal     Deal?          @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  template EmailTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([leadId])
+  @@index([contactId])
+  @@index([dealId])
+  @@index([templateId])
+  @@map("emails")
+}
+
+model Upload {
+  id           String   @id @default(uuid())
+  userId       String
+  filename     String
+  totalRecords Int
+  successCount Int
+  failedCount  Int
+  createdAt    DateTime @default(now())
+  status       String   @default("completed")
+
+  // Relations
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leads Lead[]
+
+  @@index([userId])
+  @@map("uploads")
+}
