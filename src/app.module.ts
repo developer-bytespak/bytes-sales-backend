@@ -8,6 +8,9 @@ import { CallsModule } from './calls/calls.module';
 import { EmailsModule } from './emails/emails.module';
 import { QueueModule } from './queue/queue.module';
 
+// Only enable queues if Redis is explicitly configured
+const redisAvailable = !!process.env.REDIS_HOST;
+
 @Module({
   imports: [
     AuthModule,
@@ -15,7 +18,7 @@ import { QueueModule } from './queue/queue.module';
     LeadsModule,
     CallsModule,
     EmailsModule,
-    QueueModule,
+    ...(redisAvailable ? [QueueModule] : []),
   ],
   controllers: [AppController],
   providers: [AppService],
