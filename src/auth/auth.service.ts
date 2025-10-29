@@ -17,7 +17,7 @@ export class AuthService {
         }
 
         // 1. **Database Check/Save:**
-        console.log("user", user);
+        // console.log("user", user);
         //    Yahan logic aayega ki user DB mein maujood hai ya nahi.
         const existingUser = await this.prisma.user.findUnique({
             where: {
@@ -70,7 +70,7 @@ export class AuthService {
             await this.prisma.user.update({
                 where: { id: existingUser.id },
                 data: {
-                    refreshToken:refreshToken,
+                    refreshToken,
                     refresh_token_expires_at: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
                 },
             });

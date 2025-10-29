@@ -24,7 +24,8 @@ export class AuthController {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         // User is already authenticated, redirect to profile
-        return res.redirect('/auth/profile');
+        console.log("decoded", decoded);
+        return res.redirect('http://localhost:3000/dashboard');
       } catch (e) {
         // Invalid token, clear it and proceed with Google auth
         res.clearCookie('jwt', {
@@ -43,7 +44,7 @@ export class AuthController {
   @Get('google/redirect')
 @UseGuards(AuthGuard('google'))
 async googleRedirect(@Req() req, @Res({ passthrough: true }) res: Response) {
-  console.log("req.user", req.user);
+  // console.log("req.user", req.user);
   const authResult = await this.authService.googleLogin(req.user);
 
   if (!authResult || typeof authResult === 'string' || !authResult.accessToken) {
@@ -126,13 +127,12 @@ refreshAccessToken(@Req() req, @Res({ passthrough: true }) res: Response) {
   // }
 
   @Get('logout')
-  logout(@Req() req, @Res() res: Response) {
-    res.clearCookie('refresh_token', { httpOnly: true, sameSite: 'lax', path: '/' });
-    console.log("req.cookies", req.cookies);
-
+  logout(@Res({ passthrough: true }) res: Response) {
+    console.log("logout called successfully");
     res.clearCookie('jwt', { httpOnly: true, sameSite: 'lax', path: '/' });
-    return res.redirect('http://localhost:3000/auth/login');
+    return { message: 'Logged out successfully' };
   }
+  
   
 
   

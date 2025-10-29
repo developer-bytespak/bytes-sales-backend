@@ -79,9 +79,9 @@ model User {
   updatedAt       DateTime     @updatedAt
   agent_status    AgentStatus?
   agent_extension String?
-  is_active       Boolean      @default(true)
-  last_login_at   DateTime?
-   refreshToken             String?  
+  is_active                Boolean      @default(true)
+  last_login_at            DateTime?
+  refreshToken             String?
   refresh_token_expires_at DateTime?
 
   // Relations

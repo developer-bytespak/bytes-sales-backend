@@ -11,6 +11,12 @@ console.log(process.env.DATABASE_URL);
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  app.enableCors({
+    origin: 'http://localhost:3000', // your frontend
+    credentials: true, // 👈 allow cookies
+  });
+  
   app.use(cookieParser());
   await app.listen(process.env.PORT ?? 4000);
 }
