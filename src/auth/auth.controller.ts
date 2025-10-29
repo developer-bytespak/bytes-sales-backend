@@ -1,7 +1,10 @@
-import { Controller, Get, UseGuards, Req, UnauthorizedException, Post, Res } from '@nestjs/common';
+import { Controller, Get, UseGuards, Req, UnauthorizedException, Post, Res, Next } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
-import { Response } from 'express';
+import { Response, Request } from 'express';
+import { JwtAuthGuard } from './jwt-auth.guard';
+import * as jwt from 'jsonwebtoken';
+import * as passport from 'passport';
 
 // AuthController;
 
@@ -10,9 +13,31 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Get('google')
-  @UseGuards(AuthGuard('google')) 
-  async googleAuth(@Req() req) {
-    // Yeh function Google login page par redirect karega
+  googleAuth(@Req() req: Request, @Res() res: Response, @Next() next) {
+    // Check if user already has a valid cookie
+    const token = req.cookies?.jwt;
+
+    // console.log("token", req.cookies);
+    // console.log("process.env.JWT_SECRET", process.env.JWT_SECRET);
+    
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        // User is already authenticated, redirect to profile
+        return res.redirect('/auth/profile');
+      } catch (e) {
+        // Invalid token, clear it and proceed with Google auth
+        res.clearCookie('jwt', {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          path: '/',
+        });
+      }
+    }
+    
+    // No valid cookie, trigger Google OAuth using Passport
+    passport.authenticate('google', { scope: ['email', 'profile'] , prompt: 'select_account' })(req, res, next);
   }
 
   @Get('google/redirect')
@@ -32,7 +57,7 @@ async googleRedirect(@Req() req, @Res({ passthrough: true }) res: Response) {
   });
 
   
-  return res.redirect('http://localhost:3000/dashboard');
+  return res.redirect("http://localhost:3000/dashboard");
 }
 
 @Post('refresh')
@@ -51,7 +76,70 @@ refreshAccessToken(@Req() req, @Res({ passthrough: true }) res: Response) {
   return { message: 'Access token refreshed successfully' };
 }
 
+@UseGuards(JwtAuthGuard)
+  @Get('profile')
+  getProfile(@Req() req) {
+    return {
+      message: 'User authenticated!',
+      user: req.user,
+    };
+  }
+
+  // @Get('check-auth')
+  // checkAuth(@Req() req, @Res({ passthrough: true }) res: Response) {
+  //   const token = req.cookies?.jwt;
+
+  //   if (!token) {
+  //     // No cookie, force Google login
+  //     return res.json({
+  //       authenticated: false,
+  //       requiresGoogleAuth: true,
+  //       redirectTo: '/auth/google',
+  //     });
+  //   }
+
+  //   try {
+  //     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      
+  //     // Cookie exists and is valid, redirect to profile
+  //     return res.json({
+  //       authenticated: true,
+  //       requiresGoogleAuth: false,
+  //       redirectTo: '/auth/profile',
+  //       user: decoded,
+  //     });
+  //   } catch (e) {
+  //     // Invalid token, clear cookie and force Google login
+  //     res.clearCookie('jwt', {
+  //       httpOnly: true,
+  //       secure: process.env.NODE_ENV === 'production',
+  //       sameSite: 'lax',
+  //       path: '/',
+  //     });
+
+  //     return res.json({
+  //       authenticated: false,
+  //       requiresGoogleAuth: true,
+  //       redirectTo: '/auth/google',
+  //     });
+  //   }
+  // }
+
+  @Get('logout')
+  logout(@Req() req, @Res() res: Response) {
+    res.clearCookie('refresh_token', { httpOnly: true, sameSite: 'lax', path: '/' });
+    console.log("req.cookies", req.cookies);
+
+    res.clearCookie('jwt', { httpOnly: true, sameSite: 'lax', path: '/' });
+    return res.redirect('http://localhost:3000/auth/login');
+  }
+  
 
   
 }
+
+
+
+  
+
 

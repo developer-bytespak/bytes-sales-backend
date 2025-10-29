@@ -81,15 +81,17 @@ model User {
   agent_extension String?
   is_active       Boolean      @default(true)
   last_login_at   DateTime?
+   refreshToken             String?  
+  refresh_token_expires_at DateTime?
 
   // Relations
-  leads          Lead[]
-  contacts       Contact[]
-  deals          Deal[]
-  calls          Call[]
-  emailTemplates EmailTemplate[]
-  emails         Email[]
-  uploads        Upload[]
+  // leads          Lead[]
+  // contacts       Contact[]
+  // deals          Deal[]
+  // calls          Call[]
+  // emailTemplates EmailTemplate[]
+  // emails         Email[]
+  // uploads        Upload[]
 
   @@map("users")
 }
@@ -108,11 +110,11 @@ model Lead {
   updatedAt     DateTime   @updatedAt
 
   // Relations
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  uploadBatch Upload?   @relation(fields: [uploadBatchId], references: [id], onDelete: SetNull)
-  contacts    Contact[]
-  calls       Call[]
-  emails      Email[]
+  // user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // uploadBatch Upload?   @relation(fields: [uploadBatchId], references: [id], onDelete: SetNull)
+  // contacts    Contact[]
+  // calls       Call[]
+  // emails      Email[]
 
   @@index([userId])
   @@index([uploadBatchId])
@@ -137,9 +139,9 @@ model Contact {
   lastServiceType ServiceType?
 
   // Relations
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lead   Lead?   @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  deals  Deal[]
+  // user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // lead   Lead?   @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  // deals  Deal[]
   calls  Call[]
   emails Email[]
 
@@ -162,8 +164,8 @@ model Deal {
   updatedAt    DateTime     @updatedAt
 
   // Relations
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  // user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
   emails  Email[]
 
   @@index([userId])
@@ -186,8 +188,8 @@ model Call {
   updatedAt    DateTime   @updatedAt
 
   // Relations
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lead    Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  // user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // lead    Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
   contact Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
 
   @@index([userId])
@@ -207,7 +209,7 @@ model EmailTemplate {
   updatedAt   DateTime     @updatedAt
 
   // Relations
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   emails Email[]
 
   @@index([userId])
@@ -232,8 +234,8 @@ model Email {
   updatedAt   DateTime    @updatedAt
 
   // Relations
-  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lead     Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  // user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // lead     Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
   contact  Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
   deal     Deal?          @relation(fields: [dealId], references: [id], onDelete: SetNull)
   template EmailTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
@@ -257,8 +259,8 @@ model Upload {
   status       String   @default("completed")
 
   // Relations
-  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  leads Lead[]
+  // user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // leads Lead[]
 
   @@index([userId])
   @@map("uploads")
