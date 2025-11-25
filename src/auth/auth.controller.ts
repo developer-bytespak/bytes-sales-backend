@@ -22,12 +22,8 @@ export class AuthController {
     
     if (token) {
       try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        // User is already authenticated, redirect to profile
-        console.log("decoded", decoded);
         return res.redirect('http://localhost:3000/dashboard');
       } catch (e) {
-        // Invalid token, clear it and proceed with Google auth
         res.clearCookie('jwt', {
           httpOnly: true,
           secure: process.env.NODE_ENV === 'production',
@@ -37,14 +33,16 @@ export class AuthController {
       }
     }
     
-    // No valid cookie, trigger Google OAuth using Passport
-    passport.authenticate('google', { scope: ['email', 'profile'] , prompt: 'select_account' })(req, res, next);
+    passport.authenticate('google', {  scope: [
+      'email',
+      'profile',
+      'https://www.googleapis.com/auth/gmail.send', // explicitly allow sending emails
+    ], prompt: 'consent' ,accessType: 'offline'})(req, res, next);
   }
 
   @Get('google/redirect')
 @UseGuards(AuthGuard('google'))
 async googleRedirect(@Req() req, @Res({ passthrough: true }) res: Response) {
-  // console.log("req.user", req.user);
   const authResult = await this.authService.googleLogin(req.user);
 
   if (!authResult || typeof authResult === 'string' || !authResult.accessToken) {
@@ -58,7 +56,7 @@ async googleRedirect(@Req() req, @Res({ passthrough: true }) res: Response) {
   });
 
   
-  return res.redirect("http://localhost:3000/dashboard");
+  return res.redirect("http://localhost:3001/form");
 }
 
 @Post('refresh')
@@ -86,45 +84,6 @@ refreshAccessToken(@Req() req, @Res({ passthrough: true }) res: Response) {
     };
   }
 
-  // @Get('check-auth')
-  // checkAuth(@Req() req, @Res({ passthrough: true }) res: Response) {
-  //   const token = req.cookies?.jwt;
-
-  //   if (!token) {
-  //     // No cookie, force Google login
-  //     return res.json({
-  //       authenticated: false,
-  //       requiresGoogleAuth: true,
-  //       redirectTo: '/auth/google',
-  //     });
-  //   }
-
-  //   try {
-  //     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      
-  //     // Cookie exists and is valid, redirect to profile
-  //     return res.json({
-  //       authenticated: true,
-  //       requiresGoogleAuth: false,
-  //       redirectTo: '/auth/profile',
-  //       user: decoded,
-  //     });
-  //   } catch (e) {
-  //     // Invalid token, clear cookie and force Google login
-  //     res.clearCookie('jwt', {
-  //       httpOnly: true,
-  //       secure: process.env.NODE_ENV === 'production',
-  //       sameSite: 'lax',
-  //       path: '/',
-  //     });
-
-  //     return res.json({
-  //       authenticated: false,
-  //       requiresGoogleAuth: true,
-  //       redirectTo: '/auth/google',
-  //     });
-  //   }
-  // }
 
   @Get('logout')
   logout(@Res({ passthrough: true }) res: Response) {
